@@ -22,6 +22,7 @@ import {
   updateSystemSetting,
   getAuditLogs,
 } from '../controllers/academicController.js';
+import { getDemoStatus, loadDemoData, removeDemoData } from '../controllers/demoController.js';
 import { Request, Response, NextFunction } from 'express';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 
@@ -66,5 +67,9 @@ router.get('/settings', requireAuth, requireAdmin, getSystemSettings);
 router.put('/settings', requireAuth, requireAdmin, updateSystemSetting);
 
 router.get('/audit-logs', requireAuth, requireAdmin, getAuditLogs);
+
+router.get('/demo', requireAuth, requireAdmin, getDemoStatus);
+router.post('/demo', requireAuth, requireAdmin, loadDemoData);
+router.delete('/demo', requireAuth, requireAdmin, removeDemoData);
 
 export default router;
