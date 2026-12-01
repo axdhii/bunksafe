@@ -450,4 +450,40 @@ d('API integration', () => {
     expect(entries.map((e: any) => e.startTime)).toEqual(['09:00', '14:00']);
     expect(entries[0].subjectId).toBe(ids.sub);
   });
+  // ---------------- Demo data ----------------
+  it('loads demo data, leaves real rows alone, and removes only demo rows', async () => {
+    const admin = await adminToken();
+    const real = await createRosterStudent('1MS21CS070', 'Real Student');
+    await prisma.attendance.create({ data: { studentId: real.id, subjectId: ids.sub, date: '2026-11-02', status: 'PRESENT' } });
+    const before = { users: await prisma.user.count(), subjects: await prisma.subject.count(), att: await prisma.attendance.count() };
+
+    expect((await api('POST', '/academic/demo', {})).status).toBe(401);
+    const load = await api('POST', '/academic/demo', {}, admin);
+    expect(load.status).toBe(201);
+    expect(load.data.students).toBe(20);
+    expect(load.data.attendance).toBeGreaterThan(1000);
+
+    // Reload replaces rather than duplicates
+    expect((await api('POST', '/academic/demo', {}, admin)).status).toBe(201);
+    const status = await api('GET', '/academic/demo', undefined, admin);
+    expect(status.data).toMatchObject({ exists: true, students: 20, subjects: 6, attendance: load.data.attendance });
+
+    // A demo student can log in
+    const login = await api('POST', '/auth/student/login', { usn: 'DEMO001', password: 'Demo@12345' });
+    expect(login.status).toBe(200);
+
+    // Refuses to remove if a real student was put in the demo branch
+    const demoBranch = await prisma.branch.findUnique({ where: { code: 'DEMO' } });
+    await prisma.student.update({ where: { id: real.id }, data: { branchId: demoBranch.id } });
+    expect((await api('DELETE', '/academic/demo', undefined, admin)).status).toBe(409);
+    await prisma.student.update({ where: { id: real.id }, data: { branchId: ids.br } });
+
+    const del = await api('DELETE', '/academic/demo', undefined, admin);
+    expect(del.status).toBe(200);
+    expect(del.data.removed.students).toBe(20);
+    expect({ users: await prisma.user.count(), subjects: await prisma.subject.count(), att: await prisma.attendance.count() }).toEqual(before);
+    expect(await prisma.branch.findUnique({ where: { code: 'DEMO' } })).toBeNull();
+    expect(await prisma.student.findUnique({ where: { id: real.id } })).not.toBeNull();
+    expect((await api('GET', '/academic/demo', undefined, admin)).data.exists).toBe(false);
+  });
 });

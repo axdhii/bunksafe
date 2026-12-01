@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Settings, Shield, Check, Sparkles, History } from 'lucide-react';
-import { apiRequest } from '../../api/client';
+import { Settings, Shield, Check, Sparkles, History, FlaskConical } from 'lucide-react';
+import { apiRequest, invalidateApiCache } from '../../api/client';
 import { PageHeader } from '../../components/common/PageHeader';
 
 export const AdminSettings: React.FC = () => {
@@ -10,6 +10,45 @@ export const AdminSettings: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [demo, setDemo] = useState<{ exists: boolean; students: number; attendance: number; subjects: number } | null>(null);
+  const [demoBusy, setDemoBusy] = useState(false);
+  const [demoMsg, setDemoMsg] = useState('');
+
+  const refreshDemo = () => apiRequest<any>('/academic/demo').then(setDemo).catch(() => setDemo(null));
+  useEffect(() => { refreshDemo(); }, []);
+
+  const handleLoadDemo = async () => {
+    if (demo?.exists && !window.confirm('Demo data already exists. Replace it with a fresh copy?')) return;
+    setDemoBusy(true);
+    setDemoMsg('');
+    try {
+      const r = await apiRequest<any>('/academic/demo', { method: 'POST' });
+      setDemoMsg(`Loaded ${r.students} demo students and ${r.attendance} attendance records. Log in as ${r.usnRange} with password ${r.password}.`);
+    } catch (err: any) {
+      setDemoMsg(err?.message || 'Failed to load demo data.');
+    } finally {
+      setDemoBusy(false);
+      invalidateApiCache(); // demo changes touch students, attendance and analytics
+      refreshDemo();
+    }
+  };
+
+  const handleRemoveDemo = async () => {
+    if (!demo?.exists) return;
+    if (!window.confirm(`This permanently deletes ${demo.students} demo students, ${demo.attendance} demo attendance records and ${demo.subjects} demo subjects. Real data is not touched. Continue?`)) return;
+    setDemoBusy(true);
+    setDemoMsg('');
+    try {
+      await apiRequest('/academic/demo', { method: 'DELETE' });
+      setDemoMsg('Demo data removed.');
+    } catch (err: any) {
+      setDemoMsg(err?.message || 'Failed to remove demo data.');
+    } finally {
+      setDemoBusy(false);
+      invalidateApiCache(); // demo changes touch students, attendance and analytics
+      refreshDemo();
+    }
+  };
 
   useEffect(() => {
     const loadSettingsAndLogs = async () => {
@@ -146,6 +185,42 @@ export const AdminSettings: React.FC = () => {
               </div>
             ))}
           </div>
+        </div>
+      </div>
+
+      {/* Demo Data */}
+      <div className="p-6 rounded-3xl liquid-glass-card border border-white/10 space-y-4">
+        <h3 className="text-base font-bold text-white flex items-center gap-2 font-sans">
+          <FlaskConical className="w-4 h-4 text-zinc-400" />
+          <span>Demo Data</span>
+        </h3>
+        <p className="text-xs text-zinc-400 font-sub font-light">
+          Adds a separate "Computer Science (Demo)" branch with 20 students, 6 subjects, a weekly timetable and 4 weeks of attendance.
+          Removing deletes only that demo branch and everything in it.
+        </p>
+        <p className="text-xs text-zinc-300 font-sub">
+          {demo?.exists
+            ? `Loaded: ${demo.students} students, ${demo.attendance} attendance records, ${demo.subjects} subjects.`
+            : 'No demo data loaded.'}
+        </p>
+        {demoMsg && <p className="text-xs text-emerald-400 font-sub">{demoMsg}</p>}
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            onClick={handleLoadDemo}
+            disabled={demoBusy}
+            className="px-5 py-2.5 rounded-xl bg-white text-black font-bold font-sans text-xs hover:bg-zinc-200 active:scale-95 transition-all disabled:opacity-50"
+          >
+            {demoBusy ? 'Working...' : demo?.exists ? 'Reload Demo Data' : 'Load Demo Data'}
+          </button>
+          <button
+            type="button"
+            onClick={handleRemoveDemo}
+            disabled={demoBusy || !demo?.exists}
+            className="px-5 py-2.5 rounded-xl border border-red-500/40 text-red-400 font-bold font-sans text-xs hover:bg-red-500/10 active:scale-95 transition-all disabled:opacity-40"
+          >
+            Remove Demo Data
+          </button>
         </div>
       </div>
 
