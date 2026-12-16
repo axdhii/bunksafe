@@ -34,10 +34,13 @@ export interface ExtractedTimetableResult {
   schedule: ExtractedScheduleEntry[];
 }
 
+// Fast, non-reasoning model first: gemini-flash-latest/3.7 are reasoning models
+// that take ~90s on a full timetable and time out the serverless function.
+// gemini-3.5-flash-lite returns the same complete JSON in ~11s.
 const FALLBACK_MODELS = [
+  'gemini-3.5-flash-lite',
   'gemini-flash-latest',
   'gemini-3.7-flash',
-  'gemini-3.5-flash-lite',
 ];
 
 export function mergeConsecutiveScheduleEntries(entries: ExtractedScheduleEntry[]): ExtractedScheduleEntry[] {
