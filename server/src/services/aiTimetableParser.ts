@@ -186,7 +186,9 @@ Return strictly valid JSON matching this structure:
     generationConfig: {
       responseMimeType: 'application/json',
       temperature: 0.1,
-      maxOutputTokens: 8192,
+      // Gemini 3.x flash are reasoning models: this budget covers thinking + JSON,
+      // so 8192 truncated dense timetables and broke JSON.parse. Models allow 65536.
+      maxOutputTokens: 32768,
     },
   };
 

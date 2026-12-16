@@ -205,8 +205,8 @@ export const AiTimetableScanModal: React.FC<AiTimetableScanModalProps> = ({
               />
 
               {previewUrl ? (
-                <div className="relative w-full max-h-48 overflow-hidden rounded-xl border border-white/10 flex items-center justify-center bg-black">
-                  <img src={previewUrl} alt="Timetable preview" className="max-h-48 object-contain" />
+                <div className="relative w-full max-h-[28rem] overflow-hidden rounded-xl border border-white/10 flex items-center justify-center bg-zinc-950/40">
+                  <img src={previewUrl} alt="Timetable preview" className="w-full max-h-[28rem] object-contain" />
                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white font-semibold text-xs">
                     Click to change image
                   </div>
