@@ -390,7 +390,7 @@ export async function aiScanTimetable(req: Request, res: Response): Promise<void
       res.status(500).json({ error: 'AI scanner is not configured: GEMINI_API_KEY is missing on the server.' });
       return;
     }
-    res.status(502).json({ error: 'Could not scan the timetable image right now. Please try again or upload a CSV.', _debug: String(error?.message).slice(0, 300) });
+    res.status(502).json({ error: 'Could not scan the timetable image right now. Please try again or upload a CSV.' });
   }
 }
 
