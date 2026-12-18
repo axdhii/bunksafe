@@ -133,7 +133,8 @@ export const AdminTimetable: React.FC = () => {
 
         if (semRes.semesters?.length > 0) setSelectedSemId(semRes.semesters[0].id);
         if (bRes.branches?.length > 0) setSelectedBranchId(bRes.branches[0].id);
-        if (secRes.sections?.length > 0) setSelectedSecId(secRes.sections[0].id);
+        // selectedSecId is set by the sync effect once a branch + semester are chosen,
+        // so it always belongs to the selected branch (not the globally-first section).
       } catch (err) {
         console.error('Failed to load academic data:', err);
       } finally {
@@ -248,6 +249,23 @@ export const AdminTimetable: React.FC = () => {
   useEffect(() => {
     fetchSectionTimetable();
   }, [selectedSemId, selectedBranchId, selectedSecId]);
+
+  // Only sections of the selected branch + semester belong in the Section dropdown.
+  const filteredSections = useMemo(
+    () => sections.filter((s) => s.branchId === selectedBranchId && s.semesterId === selectedSemId),
+    [sections, selectedBranchId, selectedSemId]
+  );
+
+  // Keep the selected section valid for the current branch + semester.
+  useEffect(() => {
+    if (filteredSections.length === 0) {
+      if (selectedSecId) setSelectedSecId('');
+      return;
+    }
+    if (!filteredSections.some((s) => s.id === selectedSecId)) {
+      setSelectedSecId(filteredSections[0].id);
+    }
+  }, [filteredSections]);
 
   const activeDay = useMemo(
     () => days.find((d) => d.dayOfWeek === activeDayOfWeek) || days[0],
@@ -612,13 +630,18 @@ export const AdminTimetable: React.FC = () => {
           <select
             value={selectedSecId}
             onChange={(e) => setSelectedSecId(e.target.value)}
-            className="px-3.5 py-2 rounded-xl bg-zinc-950 border border-white/10 text-xs text-white outline-none focus:border-white/30"
+            disabled={filteredSections.length === 0}
+            className="px-3.5 py-2 rounded-xl bg-zinc-950 border border-white/10 text-xs text-white outline-none focus:border-white/30 disabled:opacity-50"
           >
-            {sections.map((sec) => (
-              <option key={sec.id} value={sec.id}>
-                Section {sec.name}
-              </option>
-            ))}
+            {filteredSections.length === 0 ? (
+              <option value="">No sections for this branch</option>
+            ) : (
+              filteredSections.map((sec) => (
+                <option key={sec.id} value={sec.id}>
+                  Section {sec.name}
+                </option>
+              ))
+            )}
           </select>
         </div>
 
