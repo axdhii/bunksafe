@@ -12,7 +12,7 @@ import {
 
 const ADMIN_NAV_LINKS = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
-  { to: '/admin/academic', label: 'Structure', icon: Layers },
+  { to: '/admin/structure', label: 'Structure', icon: Layers },
   { to: '/admin/students', label: 'Students', icon: Users },
   { to: '/admin/subjects', label: 'Subjects', icon: BookOpen },
   { to: '/admin/timetable', label: 'Timetable', icon: Calendar },
